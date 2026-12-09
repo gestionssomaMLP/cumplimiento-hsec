@@ -95,15 +95,14 @@ details.lst{margin-top:14px}details.lst summary{cursor:pointer;font-weight:600;c
 <section id="plan"><p class="eb">Plan de acción</p><h2>Qué atacar primero</h2><p class="sub">Ordenado por prioridad y fecha de término. Atrasada: término vencido a la fecha de corte sin cerrar.</p>
 <div class="tiles" id="ptiles"></div>
 <div class="card tw" style="margin-top:14px"><table><thead><tr><th>ID</th><th>Prioridad</th><th>Brecha y medida</th><th>Responsable</th><th>Término</th><th>Avance</th><th>Estado</th><th>Seguimiento</th><th>Evidencia</th><th>Control de eficacia</th></tr></thead><tbody id="ptab"></tbody></table></div></section>
-<section id="acreditacion"><p class="eb">Acreditación</p><h2>Requisitos de acreditación de la empresa en MLP</h2><p class="sub">Los 10 requisitos del portal de acreditación. El avance de la Reunión de arranque sale de la lista de chequeo de MLP (12 ítems).</p>
+<section id="acreditacion"><p class="eb">Acreditación</p><h2>Requisitos de acreditación de la empresa en MLP</h2><p class="sub">Los 10 requisitos del portal de acreditación. El avance de la Reunión de arranque sale de la carpeta de arranque (12 puntos).</p>
 <div class="big"><span class="num" id="acrpct"></span><div class="bar"><div class="seg" id="acrbar"></div></div><span class="sub" id="acrtxt" style="margin:0"></span></div>
 <div class="tiles" id="cmp" style="margin-bottom:14px"></div>
 <div class="acr" id="acr"></div>
-<details class="lst"><summary>Ver lista de chequeo de la reunión de arranque (12 ítems)</summary>
-<div class="card tw" style="margin-top:10px"><table><thead><tr><th>Ítem</th><th>Requisito</th><th>Estado</th><th>Avance</th><th>Resp.</th><th>Observación de la revisión</th></tr></thead><tbody id="ltab"></tbody></table></div></details></section>
-<section id="carpeta"><p class="eb">Carpeta de arranque</p><h2>Fase I del RECSS: documentos para el ingreso</h2><p class="sub">Documentos que MLP revisa y aprueba antes del inicio (RECSS 7.1.2 a 7.1.4). Los ítems que están en la lista de chequeo de MLP toman su avance de ella; el resto, según estado (Aprobado 100 %, Enviado 90 %, En preparación 50 %, Pendiente 0 %).</p>
+</section>
+<section id="carpeta"><p class="eb">Carpeta de arranque</p><h2>Lista de chequeo de la carpeta de arranque MLP</h2><p class="sub">Los 12 puntos que revisa el AdC MLP en la reunión de arranque, según la última revisión de la lista.</p>
 <div class="tiles" id="ctiles"></div>
-<div class="card tw" style="margin-top:14px"><table><thead><tr><th>Ítem</th><th>Documento</th><th>Estado</th><th>Avance</th><th>Responsable</th><th>Compromiso</th><th>Evidencia esperada</th><th>Observaciones</th></tr></thead><tbody id="ctab"></tbody></table></div></section>
+<div class="card tw" style="margin-top:14px"><table><thead><tr><th>Ítem</th><th>Requisito</th><th>Estado</th><th>Avance</th><th>Resp.</th><th>Observación de la revisión</th></tr></thead><tbody id="ctab"></tbody></table></div></section>
 <section id="detalle"><p class="eb">Detalle</p><h2>Requerimientos de MLP</h2><p class="sub">Haz clic en una fila para ver qué exige MLP, la evidencia, el control de eficacia y la fuente.</p>
 <div class="filters"><select id="fa" aria-label="Ámbito"><option value="">Todos los ámbitos</option></select>
 <select id="fe" aria-label="Estado"><option value="">Todos los estados</option><option value="abiertos">Solo abiertos</option><option value="vencidos">Solo vencidos</option><option>Pendiente</option><option>En curso</option><option>Cumplido</option><option>No cumple</option><option>No aplica</option></select></div>
@@ -174,7 +173,7 @@ const A = D.acr || [];
 const ap = A.length ? Math.round(100 * A.reduce((s, a) => s + a.av, 0) / A.length) : 0;
 $('#acrpct').textContent = ap + '%'; $('#acrpct').className = 'num ' + (ap >= 95 ? '' : ap >= 60 ? '' : 'red');
 const ab = $('#acrbar'); ab.style.width = ap + '%'; ab.style.background = ap >= 95 ? 'var(--ok)' : ap >= 60 ? 'var(--warn)' : 'var(--bad)'; ab.style.height = '100%';
-{ const lp = Math.round(100 * (D.lista || []).reduce((s, l) => s + l[3], 0) / Math.max(1, (D.lista || []).length)); const cp = Math.round(100 * (D.car || []).reduce((s, c) => s + (c.av || 0), 0) / Math.max(1, (D.car || []).length)); tile($('#cmp'), ap + '%', 'Acreditación empresa (10 requisitos)', sem(ap)); tile($('#cmp'), lp + '%', 'Reunión de arranque · lista MLP (12 ítems)', sem(lp)); tile($('#cmp'), cp + '%', 'Carpeta de arranque RECSS (19 ítems)', sem(cp)); }
+{ const lp = Math.round(100 * (D.lista || []).reduce((s, l) => s + l[3], 0) / Math.max(1, (D.lista || []).length)); const cp = Math.round(100 * (D.car || []).reduce((s, c) => s + (c.av || 0), 0) / Math.max(1, (D.car || []).length)); tile($('#cmp'), ap + '%', 'Acreditación empresa (10 requisitos)', sem(ap)); tile($('#cmp'), lp + '%', 'Carpeta de arranque (12 puntos)', sem(lp)); }
 $('#acrtxt').textContent = A.filter((a) => a.est === 'Aprobado').length + ' de ' + A.length + ' requisitos aprobados · ' + semTxt(ap);
 const pillA = { Aprobado: 'p-c', 'Enviado a MLP': 'p-x', 'En preparación': 'p-e', Pendiente: 'p-p', Observado: 'p-n', 'No aplica': 'p-x' };
 A.forEach((a) => {
@@ -189,25 +188,11 @@ A.forEach((a) => {
   const tr = el('tr'); const td = (cls, txt) => { const x = el('td', cls, txt); tr.appendChild(x); return x; };
   td('n', String(l[0])); td('', l[1]); td('').appendChild(el('span', 'pill ' + (pillA[l[2]] || 'p-p'), l[2]));
   const av = el('div', 'av'); const b = el('div', 'bar'); const s = el('div', 'seg'); s.style.width = (l[3] * 100) + '%'; s.style.background = l[2] === 'Aprobado' ? 'var(--ok)' : 'var(--navy)'; b.appendChild(s); av.append(b, el('span', '', Math.round(l[3] * 100) + '%')); td('').appendChild(av);
-  td('', l[4]); td('w q', l[5]); $('#ltab').appendChild(tr);
+  td('', l[4]); td('w q', l[5]); $('#ctab').appendChild(tr);
 });
 
-const C = D.car || [];
-const cc = (s) => C.filter((c) => c.est === s).length;
-const cpct = C.length ? Math.round(100 * C.reduce((s, c) => s + (c.av || 0), 0) / C.length) : 0;
-const CT = $('#ctiles');
-tile(CT, cpct + '%', '% avance carpeta', sem(cpct)); tile(CT, String(cc('Aprobado')), 'Aprobados'); tile(CT, String(cc('Enviado a MLP')), 'Enviados a MLP'); tile(CT, String(cc('En preparación')), 'En preparación'); tile(CT, String(cc('Pendiente')), 'Pendientes'); tile(CT, String(cc('Observado')), 'Observados', '', cc('Observado') ? 'red' : '');
-const pillC = { Aprobado: 'p-c', 'Enviado a MLP': 'p-x', 'En preparación': 'p-e', Pendiente: 'p-p', Observado: 'p-n' };
-C.forEach((c) => {
-  const tr = el('tr'); const td = (cls, txt) => { const x = el('td', cls, txt); tr.appendChild(x); return x; };
-  td('n', c.it); const cd = td('w'); cd.append(el('div', '', c.doc), el('div', 'q', c.req));
-  td('').appendChild(el('span', 'pill ' + (pillC[c.est] || 'p-p'), c.est));
-  { const av = el('div', 'av'); const b = el('div', 'bar'); const s = el('div', 'seg'); s.style.width = ((c.av || 0) * 100) + '%'; s.style.background = c.est === 'Aprobado' ? 'var(--ok)' : 'var(--navy)'; b.appendChild(s); av.append(b, el('span', '', Math.round((c.av || 0) * 100) + '%')); td('').appendChild(av); }
-  td('', c.resp);
-  const d = fdate(c.fc); const v = d && d < corte && c.est !== 'Aprobado'; td(v ? 'late' : 'n', d ? fmt(d) + (v ? ' · vencido' : '') : 'Sin fecha');
-  td('w q', c.ev); td('w q', c.obs || '—');
-  $('#ctab').appendChild(tr);
-});
+{ const Ls = D.lista || []; const n = (x) => Ls.filter((l) => l[2] === x).length; const lp2 = Ls.length ? Math.round(100 * Ls.reduce((s, l) => s + l[3], 0) / Ls.length) : 0;
+  const CT = $('#ctiles'); tile(CT, lp2 + '%', '% avance carpeta', sem(lp2)); tile(CT, String(n('Aprobado')), 'Aprobados'); tile(CT, String(n('En preparación')), 'En preparación'); tile(CT, String(n('Pendiente')), 'Pendientes'); tile(CT, String(n('Observado')), 'Observados', '', n('Observado') ? 'red' : ''); }
 
 orden.forEach((a) => $('#fa').appendChild(new Option(a, a)));
 const pillE = { Cumplido: 'p-c', 'En curso': 'p-e', Pendiente: 'p-p', 'No cumple': 'p-n', 'No aplica': 'p-x' };
