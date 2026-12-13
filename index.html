@@ -72,6 +72,10 @@ footer{margin-top:48px;padding-top:16px;border-top:1px solid var(--line);color:v
 .big{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:14px}.big .num{font-size:44px;font-weight:700}.big .bar{flex:1;min-width:220px;height:14px;border-radius:7px}
 details.lst{margin-top:14px}details.lst summary{cursor:pointer;font-weight:600;color:var(--navy);padding:6px 0}
 .meta{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px;font-size:13px;color:#D6DEEC}.meta b{color:#fff}
+.gauges{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-bottom:16px}
+.gauge{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px 12px;text-align:center}
+.gauge svg{width:100%;max-width:320px;height:auto;display:block;margin:0 auto}
+.gauge .gt{font-weight:600;color:var(--navy);margin-bottom:4px}.gauge .gs{font-size:13px;color:var(--muted);margin-top:2px}
 @media print{nav.tabs{display:none}body{background:#fff}section{break-inside:auto}tr.ext{display:table-row!important}}
 </style>
 </head>
@@ -97,7 +101,7 @@ details.lst{margin-top:14px}details.lst summary{cursor:pointer;font-weight:600;c
 <div class="card tw" style="margin-top:14px"><table><thead><tr><th>ID</th><th>Prioridad</th><th>Brecha y medida</th><th>Responsable</th><th>Término</th><th>Avance</th><th>Estado</th><th>Seguimiento</th><th>Evidencia</th><th>Control de eficacia</th></tr></thead><tbody id="ptab"></tbody></table></div></section>
 <section id="acreditacion"><p class="eb">Acreditación</p><h2>Requisitos de acreditación de la empresa en MLP</h2><p class="sub">Los 10 requisitos del portal de acreditación. El avance de la Reunión de arranque sale de la carpeta de arranque (10 puntos).</p>
 <div class="big"><span class="num" id="acrpct"></span><div class="bar"><div class="seg" id="acrbar"></div></div><span class="sub" id="acrtxt" style="margin:0"></span></div>
-<div class="tiles" id="cmp" style="margin-bottom:14px"></div>
+<div class="gauges" id="cmp"></div>
 <div class="acr" id="acr"></div>
 </section>
 <section id="carpeta"><p class="eb">Carpeta de arranque</p><h2>Lista de chequeo de la carpeta de arranque MLP</h2><p class="sub">Los 10 puntos obligatorios que revisa el AdC MLP en la reunión de arranque, según la última revisión de la lista. Los puntos 11 y 12 (disciplina eléctrica) no aplican.</p>
@@ -169,11 +173,25 @@ P.slice().sort((a, b) => (pri[a.pri] - pri[b.pri]) || (fdate(a.fin) - fdate(b.fi
 
 const K = D.contrato;
 if (K) { const mt = $('#meta'); [['Contrato', 'N° ' + K.num], ['Vigencia', fmt(fdate(K.ini)) + ' al ' + fmt(fdate(K.fin))], ['Dotación', String(K.dot)], ['Categoría RECSS', K.cat], ['AdC MLP', K.adcmlp || '—'], ['Adm. EECC', K.admeecc || '—']].forEach(([k, v]) => { const s = el('span'); s.append(k + ': ', el('b', '', v)); mt.appendChild(s); }); }
+const gauge = (box, p, title, sub) => {
+  const R = 100, cx = 145, cy = 135, ns = 'http://www.w3.org/2000/svg';
+  const pt = (v, r) => { const a = Math.PI * (1 - v / 100); return [cx + r * Math.cos(a), cy - r * Math.sin(a)]; };
+  const arc = (a, b, col) => { const [x1, y1] = pt(a, R), [x2, y2] = pt(b, R); return `<path d="M${x1} ${y1} A${R} ${R} 0 0 1 ${x2} ${y2}" stroke="${col}" stroke-width="22" fill="none"/>`; };
+  let s = arc(0, 60, '#C0392B') + arc(60, 95, '#E0A800') + arc(95, 100, '#2E8B57');
+  [0, 25, 50, 75, 100].forEach((v) => { const [x1, y1] = pt(v, R - 14), [x2, y2] = pt(v, R + 14), [tx, ty] = pt(v, R + 26); s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#fff" stroke-width="2"/><text x="${tx}" y="${ty + 4}" font-size="11" text-anchor="middle" fill="#6B7280">${v}</text>`; });
+  const [nx, ny] = pt(Math.max(0, Math.min(100, p)), R - 22);
+  s += `<line x1="${cx}" y1="${cy}" x2="${nx}" y2="${ny}" stroke="#1F2937" stroke-width="5" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="9" fill="#1F2937"/>`;
+  s += `<text x="${cx}" y="${cy + 46}" font-size="32" font-weight="700" text-anchor="middle" fill="${p >= 95 ? '#2E8B57' : p >= 60 ? '#B8860B' : '#C0392B'}">${p}%</text>`;
+  const g = el('div', 'gauge'); g.appendChild(el('div', 'gt', title));
+  const svg = document.createElementNS(ns, 'svg'); svg.setAttribute('viewBox', '0 0 290 195'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', title + ': ' + p + '%'); svg.innerHTML = s; g.appendChild(svg);
+  g.appendChild(el('div', 'gs', sub)); box.appendChild(g);
+};
+
 const A = D.acr || [];
 const ap = A.length ? Math.round(100 * A.reduce((s, a) => s + a.av, 0) / A.length) : 0;
 $('#acrpct').textContent = ap + '%'; $('#acrpct').className = 'num ' + (ap >= 95 ? '' : ap >= 60 ? '' : 'red');
 const ab = $('#acrbar'); ab.style.width = ap + '%'; ab.style.background = ap >= 95 ? 'var(--ok)' : ap >= 60 ? 'var(--warn)' : 'var(--bad)'; ab.style.height = '100%';
-{ const lp = Math.round(100 * (D.lista || []).reduce((s, l) => s + l[3], 0) / Math.max(1, (D.lista || []).length)); const cp = Math.round(100 * (D.car || []).reduce((s, c) => s + (c.av || 0), 0) / Math.max(1, (D.car || []).length)); tile($('#cmp'), ap + '%', 'Acreditación empresa (10 requisitos)', sem(ap)); tile($('#cmp'), lp + '%', 'Carpeta de arranque (10 puntos)', sem(lp)); }
+{ const lp = Math.round(100 * (D.lista || []).reduce((s, l) => s + l[3], 0) / Math.max(1, (D.lista || []).length)); const cp = Math.round(100 * (D.car || []).reduce((s, c) => s + (c.av || 0), 0) / Math.max(1, (D.car || []).length)); gauge($('#cmp'), ap, 'Acreditación de la empresa', A.filter((a) => a.est === 'Aprobado').length + ' de ' + A.length + ' requisitos aprobados · ' + semTxt(ap)); gauge($('#cmp'), lp, 'Carpeta de arranque', (D.lista || []).filter((l) => l[2] === 'Aprobado').length + ' de ' + (D.lista || []).length + ' puntos aprobados · ' + semTxt(lp)); }
 $('#acrtxt').textContent = A.filter((a) => a.est === 'Aprobado').length + ' de ' + A.length + ' requisitos aprobados · ' + semTxt(ap);
 const pillA = { Aprobado: 'p-c', 'Enviado a MLP': 'p-x', 'En preparación': 'p-e', Pendiente: 'p-p', Observado: 'p-n', 'No aplica': 'p-x' };
 A.forEach((a) => {
