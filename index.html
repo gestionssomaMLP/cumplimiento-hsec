@@ -175,16 +175,29 @@ const K = D.contrato;
 if (K) { const mt = $('#meta'); [['Contrato', 'N° ' + K.num], ['Vigencia', fmt(fdate(K.ini)) + ' al ' + fmt(fdate(K.fin))], ['Dotación', String(K.dot)], ['Categoría RECSS', K.cat], ['AdC MLP', K.adcmlp || '—'], ['Adm. EECC', K.admeecc || '—']].forEach(([k, v]) => { const s = el('span'); s.append(k + ': ', el('b', '', v)); mt.appendChild(s); }); }
 const gauge = (box, p, title, sub) => {
   const R = 100, cx = 145, cy = 135, ns = 'http://www.w3.org/2000/svg';
+  p = Math.max(0, Math.min(100, p));
   const pt = (v, r) => { const a = Math.PI * (1 - v / 100); return [cx + r * Math.cos(a), cy - r * Math.sin(a)]; };
   const arc = (a, b, col) => { const [x1, y1] = pt(a, R), [x2, y2] = pt(b, R); return `<path d="M${x1} ${y1} A${R} ${R} 0 0 1 ${x2} ${y2}" stroke="${col}" stroke-width="22" fill="none"/>`; };
+  const col = (v) => (v >= 95 ? '#2E8B57' : v >= 60 ? '#B8860B' : '#C0392B');
   let s = arc(0, 60, '#C0392B') + arc(60, 95, '#E0A800') + arc(95, 100, '#2E8B57');
   [0, 25, 50, 75, 100].forEach((v) => { const [x1, y1] = pt(v, R - 14), [x2, y2] = pt(v, R + 14), [tx, ty] = pt(v, R + 26); s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#fff" stroke-width="2"/><text x="${tx}" y="${ty + 4}" font-size="11" text-anchor="middle" fill="#6B7280">${v}</text>`; });
-  const [nx, ny] = pt(Math.max(0, Math.min(100, p)), R - 22);
-  s += `<line x1="${cx}" y1="${cy}" x2="${nx}" y2="${ny}" stroke="#1F2937" stroke-width="5" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="9" fill="#1F2937"/>`;
-  s += `<text x="${cx}" y="${cy + 46}" font-size="32" font-weight="700" text-anchor="middle" fill="${p >= 95 ? '#2E8B57' : p >= 60 ? '#B8860B' : '#C0392B'}">${p}%</text>`;
+  s += `<g class="ndl"><line x1="${cx}" y1="${cy}" x2="${cx - (R - 22)}" y2="${cy}" stroke="#1F2937" stroke-width="5" stroke-linecap="round"/></g><circle cx="${cx}" cy="${cy}" r="9" fill="#1F2937"/>`;
+  s += `<text class="gv" x="${cx}" y="${cy + 46}" font-size="32" font-weight="700" text-anchor="middle" fill="${col(0)}">0%</text>`;
   const g = el('div', 'gauge'); g.appendChild(el('div', 'gt', title));
   const svg = document.createElementNS(ns, 'svg'); svg.setAttribute('viewBox', '0 0 290 195'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', title + ': ' + p + '%'); svg.innerHTML = s; g.appendChild(svg);
   g.appendChild(el('div', 'gs', sub)); box.appendChild(g);
+  const ndl = svg.querySelector('.ndl'), gv = svg.querySelector('.gv');
+  const set = (v) => { ndl.setAttribute('transform', `rotate(${v * 1.8} ${cx} ${cy})`); gv.textContent = Math.round(v) + '%'; gv.setAttribute('fill', col(v)); };
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const run = () => {
+    if (reduce) { set(p); return; }
+    const dur = 1800, t0 = performance.now();
+    const step = (now) => { const k = Math.min(1, (now - t0) / dur); const e2 = 1 - Math.pow(1 - k, 3); const over = k < 1 ? Math.sin(k * Math.PI) * 3 * (1 - k) : 0; set(Math.min(100, p * e2 + over)); if (k < 1) requestAnimationFrame(step); else set(p); };
+    requestAnimationFrame(step);
+  };
+  set(0);
+  window.addEventListener('beforeprint', () => set(p));
+  if ('IntersectionObserver' in window) { const io = new IntersectionObserver((en) => { if (en.some((x) => x.isIntersecting)) { io.disconnect(); run(); } }, { threshold: 0.4 }); io.observe(g); } else run();
 };
 
 const A = D.acr || [];
@@ -230,6 +243,24 @@ const drawR = () => {
   });
 };
 $('#fa').addEventListener('change', drawR); $('#fe').addEventListener('change', drawR); drawR();
+
+(() => {
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce || !('IntersectionObserver' in window)) return;
+  const segs = [...document.querySelectorAll('.seg')].filter((s) => s.style.width);
+  const nums = [...document.querySelectorAll('.num, .p')].filter((n) => /^\d+%$/.test(n.textContent.trim()) && !n.closest('svg'));
+  segs.forEach((s) => { s.dataset.w = s.style.width; s.style.transition = 'none'; s.style.width = '0%'; });
+  nums.forEach((n) => { n.dataset.v = parseInt(n.textContent, 10); n.textContent = '0%'; });
+  void document.body.offsetWidth;
+  const finish = () => { segs.forEach((s) => { s.style.width = s.dataset.w; }); nums.forEach((n) => { n.textContent = n.dataset.v + '%'; }); };
+  window.addEventListener('beforeprint', finish);
+  const count = (n) => { const v = +n.dataset.v, t0 = performance.now(), dur = 1400; const st = (now) => { const k = Math.min(1, (now - t0) / dur); n.textContent = Math.round(v * (1 - Math.pow(1 - k, 3))) + '%'; if (k < 1) requestAnimationFrame(st); }; requestAnimationFrame(st); };
+  const io = new IntersectionObserver((en) => en.forEach((x) => {
+    if (!x.isIntersecting) return; io.unobserve(x.target); const el2 = x.target;
+    if (el2.dataset.w !== undefined) { el2.style.transition = 'width 1.4s cubic-bezier(.2,.8,.2,1)'; el2.style.width = el2.dataset.w; } else count(el2);
+  }), { threshold: 0.2 });
+  segs.forEach((s) => io.observe(s.parentElement === null ? s : s)); nums.forEach((n) => io.observe(n));
+})();
 </script>
 </body>
 </html>
